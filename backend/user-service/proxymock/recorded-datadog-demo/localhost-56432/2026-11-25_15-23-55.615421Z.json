@@ -1,0 +1,143 @@
+{
+  "msgType": "rrpair",
+  "resource": "my-app",
+  "ts": "2026-11-25T15:23:55.615421Z",
+  "l7protocol": "postgres",
+  "duration": 1,
+  "elapsed": "0.000023s",
+  "tags": {
+    "captureMode": "proxy",
+    "dbBackendPid": "78",
+    "dbName": "banking_app",
+    "dbTransaction": "idle",
+    "dbUser": "user_service_user",
+    "dissectorVersion": "2",
+    "k8sAppLabel": "my-app",
+    "proxyLocation": "out",
+    "proxyProtocol": "tcp:http",
+    "proxyType": "dual",
+    "proxyVersion": "v2.5.1490",
+    "sequence": "437",
+    "source": "goproxy"
+  },
+  "uuid": "6/4djcsbSpWcmY8Pq9iFmQ==",
+  "direction": "OUT",
+  "cluster": "undefined",
+  "namespace": "undefined",
+  "service": "my-app",
+  "command": "Describe Portal",
+  "location": "SELECT u.id, u.created_at, u.email, u.password_hash, u.roles, u.updated_at, u.username FROM user_service.users AS u WHERE u.username = $1 OR u.email = $2 LIMIT 1",
+  "status": "OK",
+  "postgres": {
+    "request": {
+      "describe": {
+        "objectType": "OBJECT_TYPE_PORTAL",
+        "parseRequest": {
+          "query": "SELECT u.id, u.created_at, u.email, u.password_hash, u.roles, u.updated_at, u.username\nFROM user_service.users AS u\nWHERE u.username = $1 OR u.email = $2\nLIMIT 1",
+          "parameterOids": [
+            1043,
+            1043
+          ]
+        }
+      }
+    },
+    "response": {
+      "describe": {
+        "messages": [
+          {
+            "rowDescription": {
+              "fields": [
+                {
+                  "name": "id",
+                  "tableOid": 16398,
+                  "tableAttributeNumber": 1,
+                  "dataTypeOid": 20,
+                  "dataTypeSize": 8,
+                  "typeModifier": -1,
+                  "format": 1
+                },
+                {
+                  "name": "created_at",
+                  "tableOid": 16398,
+                  "tableAttributeNumber": 6,
+                  "dataTypeOid": 1114,
+                  "dataTypeSize": 8,
+                  "typeModifier": -1,
+                  "format": 1
+                },
+                {
+                  "name": "email",
+                  "tableOid": 16398,
+                  "tableAttributeNumber": 3,
+                  "dataTypeOid": 1043,
+                  "dataTypeSize": 4294967295,
+                  "typeModifier": 104,
+                  "format": 1
+                },
+                {
+                  "name": "password_hash",
+                  "tableOid": 16398,
+                  "tableAttributeNumber": 4,
+                  "dataTypeOid": 1043,
+                  "dataTypeSize": 4294967295,
+                  "typeModifier": 259,
+                  "format": 1
+                },
+                {
+                  "name": "roles",
+                  "tableOid": 16398,
+                  "tableAttributeNumber": 5,
+                  "dataTypeOid": 1043,
+                  "dataTypeSize": 4294967295,
+                  "typeModifier": 104,
+                  "format": 1
+                },
+                {
+                  "name": "updated_at",
+                  "tableOid": 16398,
+                  "tableAttributeNumber": 7,
+                  "dataTypeOid": 1114,
+                  "dataTypeSize": 8,
+                  "typeModifier": -1,
+                  "format": 1
+                },
+                {
+                  "name": "username",
+                  "tableOid": 16398,
+                  "tableAttributeNumber": 2,
+                  "dataTypeOid": 1043,
+                  "dataTypeSize": 4294967295,
+                  "typeModifier": 54,
+                  "format": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "signature": {
+    "postgres:msg_type": "RGVzY3JpYmUgUG9ydGFs",
+    "postgres:query": "U0VMRUNUIHUuaWQsIHUuY3JlYXRlZF9hdCwgdS5lbWFpbCwgdS5wYXNzd29yZF9oYXNoLCB1LnJvbGVzLCB1LnVwZGF0ZWRfYXQsIHUudXNlcm5hbWUgRlJPTSB1c2VyX3NlcnZpY2UudXNlcnMgV0hFUkUgdS51c2VybmFtZSA9ICQxIE9SIHUuZW1haWwgPSAkMiBMSU1JVCAx",
+    "postgres:query_name": ""
+  },
+  "netinfo": {
+    "id": "1",
+    "startTime": "2026-11-25T15:23:45.753567Z",
+    "downstream": {
+      "established": "2026-11-25T15:23:45.724525Z",
+      "ipAddress": "127.0.0.1",
+      "port": 64748,
+      "bytesSent": "16826"
+    },
+    "upstream": {
+      "established": "2026-11-25T15:23:45.724969Z",
+      "ipAddress": "127.0.0.1",
+      "port": 56432,
+      "hostname": "localhost",
+      "bytesSent": "14581"
+    },
+    "direction": "EGRESS"
+  }
+}

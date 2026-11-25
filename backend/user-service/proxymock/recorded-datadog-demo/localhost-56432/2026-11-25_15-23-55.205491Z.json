@@ -1,0 +1,108 @@
+{
+  "msgType": "rrpair",
+  "resource": "my-app",
+  "ts": "2026-11-25T15:23:55.205491Z",
+  "l7protocol": "postgres",
+  "duration": 1,
+  "elapsed": "0.000027s",
+  "tags": {
+    "captureMode": "proxy",
+    "dbBackendPid": "78",
+    "dbName": "banking_app",
+    "dbTransaction": "idle",
+    "dbUser": "user_service_user",
+    "dissectorVersion": "2",
+    "k8sAppLabel": "my-app",
+    "proxyLocation": "out",
+    "proxyProtocol": "tcp:http",
+    "proxyType": "dual",
+    "proxyVersion": "v2.5.1490",
+    "sequence": "374",
+    "source": "goproxy"
+  },
+  "uuid": "D3+ix4j8QVyVXh+2H+igng==",
+  "direction": "OUT",
+  "cluster": "undefined",
+  "namespace": "undefined",
+  "service": "my-app",
+  "command": "Bind Statement Parameters",
+  "location": "INSERT INTO user_service.users (created_at, email, password_hash, roles, updated_at, username) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
+  "status": "OK",
+  "postgres": {
+    "request": {
+      "bind": {
+        "parameterFormatCodes": [
+          1,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "parameters": [
+          {
+            "asString": "\u0000\u0003\u0004\u001a/\ru!"
+          },
+          {
+            "asString": "maria.lopez@example.com"
+          },
+          {
+            "asString": "$2a$11$WMmuZlcI8XCw7LJ5K71L3ePcSkgSRfvYoHlD6bJbeTCu04Cz7c89u"
+          },
+          {
+            "asString": "USER"
+          },
+          {
+            "isNull": true
+          },
+          {
+            "asString": "maria.lopez"
+          }
+        ],
+        "resultFormatCodes": [
+          1
+        ],
+        "parseRequest": {
+          "query": "INSERT INTO user_service.users (created_at, email, password_hash, roles, updated_at, username)\nVALUES ($1, $2, $3, $4, $5, $6)\nRETURNING id",
+          "parameterOids": [
+            1184,
+            1043,
+            1043,
+            1043,
+            1184,
+            1043
+          ]
+        }
+      }
+    },
+    "response": {
+      "bind": {
+        "complete": {}
+      }
+    }
+  },
+  "signature": {
+    "postgres:msg_type": "QmluZCBTdGF0ZW1lbnQgUGFyYW1ldGVycw==",
+    "postgres:portal": "",
+    "postgres:query": "SU5TRVJUIElOVE8gdXNlcl9zZXJ2aWNlLnVzZXJzICggY3JlYXRlZF9hdCwgZW1haWwsIHBhc3N3b3JkX2hhc2gsIHJvbGVzLCB1cGRhdGVkX2F0LCB1c2VybmFtZSApIFZBTFVFUyAoICQxLCAkMiwgJDMsICQ0LCAkNSwgJDYgKSBSRVRVUk5JTkcgaWQ=",
+    "postgres:query_name": ""
+  },
+  "netinfo": {
+    "id": "1",
+    "startTime": "2026-11-25T15:23:45.753567Z",
+    "downstream": {
+      "established": "2026-11-25T15:23:45.724525Z",
+      "ipAddress": "127.0.0.1",
+      "port": 64748,
+      "bytesSent": "15608"
+    },
+    "upstream": {
+      "established": "2026-11-25T15:23:45.724969Z",
+      "ipAddress": "127.0.0.1",
+      "port": 56432,
+      "hostname": "localhost",
+      "bytesSent": "12904"
+    },
+    "direction": "EGRESS"
+  }
+}

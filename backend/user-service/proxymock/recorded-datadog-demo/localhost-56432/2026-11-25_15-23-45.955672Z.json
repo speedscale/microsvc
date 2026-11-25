@@ -1,0 +1,78 @@
+{
+  "msgType": "rrpair",
+  "resource": "my-app",
+  "ts": "2026-11-25T15:23:45.955672Z",
+  "l7protocol": "postgres",
+  "duration": 1,
+  "elapsed": "0.000010s",
+  "tags": {
+    "captureMode": "proxy",
+    "dbBackendPid": "78",
+    "dbName": "banking_app",
+    "dbTransaction": "active",
+    "dbUser": "user_service_user",
+    "dissectorVersion": "2",
+    "k8sAppLabel": "my-app",
+    "proxyLocation": "out",
+    "proxyProtocol": "tcp:http",
+    "proxyType": "dual",
+    "proxyVersion": "v2.5.1490",
+    "sequence": "106",
+    "source": "goproxy"
+  },
+  "uuid": "3aBj2JKGTFaaZUKgPsngQA==",
+  "direction": "OUT",
+  "cluster": "undefined",
+  "namespace": "undefined",
+  "service": "my-app",
+  "command": "Describe Portal",
+  "location": "INSERT INTO user_service.users (username, email, password_hash, roles, created_at, updated_at) VALUES ($1, $2, $3, 'USER', NOW(), NOW()) ON CONFLICT (username) DO NOTHING",
+  "status": "OK",
+  "postgres": {
+    "request": {
+      "describe": {
+        "objectType": "OBJECT_TYPE_PORTAL",
+        "parseRequest": {
+          "query": "\n                INSERT INTO user_service.users (username, email, password_hash, roles, created_at, updated_at)\n                VALUES ($1, $2, $3, 'USER', NOW(), NOW())\n                ON CONFLICT (username) DO NOTHING",
+          "parameterOids": [
+            25,
+            25,
+            25
+          ]
+        }
+      }
+    },
+    "response": {
+      "describe": {
+        "messages": [
+          {
+            "noData": {}
+          }
+        ]
+      }
+    }
+  },
+  "signature": {
+    "postgres:msg_type": "RGVzY3JpYmUgUG9ydGFs",
+    "postgres:query": "SU5TRVJUIElOVE8gdXNlcl9zZXJ2aWNlLnVzZXJzICggdXNlcm5hbWUsIGVtYWlsLCBwYXNzd29yZF9oYXNoLCByb2xlcywgY3JlYXRlZF9hdCwgdXBkYXRlZF9hdCApIFZBTFVFUyAoICQxLCAkMiwgJDMsICdVU0VSJywgTk9XICggKSwgTk9XICggKSApIE9OIENPTkZMSUNUICggdXNlcm5hbWUgKSBETyBOT1RISU5H",
+    "postgres:query_name": ""
+  },
+  "netinfo": {
+    "id": "1",
+    "startTime": "2026-11-25T15:23:45.753567Z",
+    "downstream": {
+      "established": "2026-11-25T15:23:45.724525Z",
+      "ipAddress": "127.0.0.1",
+      "port": 64748,
+      "bytesSent": "8197"
+    },
+    "upstream": {
+      "established": "2026-11-25T15:23:45.724969Z",
+      "ipAddress": "127.0.0.1",
+      "port": 56432,
+      "hostname": "localhost",
+      "bytesSent": "10949"
+    },
+    "direction": "EGRESS"
+  }
+}

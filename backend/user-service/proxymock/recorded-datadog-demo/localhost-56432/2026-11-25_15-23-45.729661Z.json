@@ -1,0 +1,188 @@
+{
+  "msgType": "rrpair",
+  "resource": "my-app",
+  "ts": "2026-11-25T15:23:45.729661Z",
+  "l7protocol": "postgres",
+  "duration": 23,
+  "elapsed": "0.023888s",
+  "tags": {
+    "captureMode": "proxy",
+    "dbBackendPid": "78",
+    "dbName": "banking_app",
+    "dbTransaction": "idle",
+    "dbUser": "user_service_user",
+    "dissectorVersion": "2",
+    "k8sAppLabel": "my-app",
+    "proxyLocation": "out",
+    "proxyProtocol": "tcp:http",
+    "proxyType": "dual",
+    "proxyVersion": "v2.5.1490",
+    "sequence": "4",
+    "source": "goproxy"
+  },
+  "uuid": "9/MvCTt2SMehAfdpRHw53w==",
+  "direction": "OUT",
+  "cluster": "undefined",
+  "namespace": "undefined",
+  "service": "my-app",
+  "command": "Startup",
+  "location": "N/A",
+  "status": "OK",
+  "postgres": {
+    "request": {
+      "startup": {
+        "messages": [
+          {
+            "startup": {
+              "protocolVersion": 196608,
+              "parameters": {
+                "client_encoding": "UTF8",
+                "database": "banking_app",
+                "user": "user_service_user"
+              }
+            }
+          },
+          {
+            "sasl": {
+              "mechanism": "SCRAM-SHA-256",
+              "data": "eSwsbj0qLHI9Wm5sSFV2QjFKVTJIUnBzWFBKNzdtUGVL"
+            }
+          },
+          {
+            "sasl": {
+              "data": "Yz1lU3dzLHI9Wm5sSFV2QjFKVTJIUnBzWFBKNzdtUGVLUjR0bVN0ZUJHT0FXeEJHZS9FYnFnemhHLHA9bFhMRDFBUm12NFA4MlhMRkU2T2doSExmSEJqWTRURUp6TklLMzlUUEh4UT0="
+            }
+          }
+        ]
+      }
+    },
+    "response": {
+      "startup": {
+        "messages": [
+          {
+            "sasl": {
+              "mechanisms": [
+                "SCRAM-SHA-256"
+              ]
+            }
+          },
+          {
+            "saslContinue": {
+              "data": "cj1abmxIVXZCMUpVMkhScHNYUEo3N21QZUtSNHRtU3RlQkdPQVd4QkdlL0VicWd6aEcscz1ob0hOc1BPNUdHUm5DQ3pza2hDKzVBPT0saT00MDk2"
+            }
+          },
+          {
+            "saslFinal": {
+              "data": "dj1aL0hQOExtVU5rcWR6UENuTjl6V2Q1L2hHUWlVNTFWR2lOY0RvWU43VS8wPQ=="
+            }
+          },
+          {
+            "authOk": {}
+          },
+          {
+            "parameterStatus": {
+              "name": "application_name"
+            }
+          },
+          {
+            "parameterStatus": {
+              "name": "client_encoding",
+              "value": "UTF8"
+            }
+          },
+          {
+            "parameterStatus": {
+              "name": "DateStyle",
+              "value": "ISO, MDY"
+            }
+          },
+          {
+            "parameterStatus": {
+              "name": "default_transaction_read_only",
+              "value": "off"
+            }
+          },
+          {
+            "parameterStatus": {
+              "name": "in_hot_standby",
+              "value": "off"
+            }
+          },
+          {
+            "parameterStatus": {
+              "name": "integer_datetimes",
+              "value": "on"
+            }
+          },
+          {
+            "parameterStatus": {
+              "name": "IntervalStyle",
+              "value": "postgres"
+            }
+          },
+          {
+            "parameterStatus": {
+              "name": "is_superuser",
+              "value": "off"
+            }
+          },
+          {
+            "parameterStatus": {
+              "name": "server_encoding",
+              "value": "UTF8"
+            }
+          },
+          {
+            "parameterStatus": {
+              "name": "server_version",
+              "value": "15.18"
+            }
+          },
+          {
+            "parameterStatus": {
+              "name": "session_authorization",
+              "value": "user_service_user"
+            }
+          },
+          {
+            "parameterStatus": {
+              "name": "standard_conforming_strings",
+              "value": "on"
+            }
+          },
+          {
+            "parameterStatus": {
+              "name": "TimeZone",
+              "value": "UTC"
+            }
+          },
+          {
+            "backendKeyData": {
+              "processId": 78,
+              "secretKey": 2407263463
+            }
+          }
+        ]
+      }
+    }
+  },
+  "signature": {
+    "postgres:msg_type": "U3RhcnR1cA=="
+  },
+  "netinfo": {
+    "id": "1",
+    "startTime": "2026-11-25T15:23:45.753567Z",
+    "downstream": {
+      "established": "2026-11-25T15:23:45.724525Z",
+      "ipAddress": "127.0.0.1",
+      "port": 64748
+    },
+    "upstream": {
+      "established": "2026-11-25T15:23:45.724969Z",
+      "ipAddress": "127.0.0.1",
+      "port": 56432,
+      "hostname": "localhost"
+    },
+    "direction": "EGRESS"
+  }
+}

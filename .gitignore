@@ -115,6 +115,8 @@ proxymock/
 backend/*/proxymock/*
 !backend/*/proxymock/recorded-golden/
 !backend/*/proxymock/recorded-complete/
+# Seeds the ephyra property test in demos/datadog-ephyra and the mocked replay in run-demo.sh.
+!backend/user-service/proxymock/recorded-datadog-demo/
 !backend/*/proxymock/README.md
 backend/*/proxymock/results/
 backend/*/proxymock/recorded-golden/**/.replay/
@@ -127,3 +129,9 @@ backend/*/proxymock/recorded-golden/known-gaps/
 # Claude Code
 .claude/
 thoughts/
+
+# Demo run output: logs, the regression RRPair the property test writes, and the cargo build.
+demos/datadog-ephyra/logs/
+demos/datadog-ephyra/property-tests/target/
+backend/user-service/proxymock/regressions-ephyra/
+backend/user-service/proxymock/recorded-datadog-demo/.replay
