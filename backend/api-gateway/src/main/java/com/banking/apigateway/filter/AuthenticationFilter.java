@@ -18,6 +18,8 @@ import reactor.core.publisher.Mono;
 @Component
 public class AuthenticationFilter implements GatewayFilter {
 
+    private static final String BEARER_PREFIX = "Bearer ";
+
     @Autowired
     private RouterValidator routerValidator;
 
@@ -36,7 +38,7 @@ public class AuthenticationFilter implements GatewayFilter {
 
             final String token = this.getAuthHeader(request);
 
-            if (jwtUtil.isInvalid(token)) {
+            if (token == null || jwtUtil.isInvalid(token)) {
                 return this.onError(exchange, "Authorization header is invalid", HttpStatus.UNAUTHORIZED);
             }
 
@@ -51,8 +53,14 @@ public class AuthenticationFilter implements GatewayFilter {
         return response.setComplete();
     }
 
+    // Returns the token of a well-formed "Bearer <token>" header, or null for anything else.
     private String getAuthHeader(ServerHttpRequest request) {
-        return request.getHeaders().getOrEmpty("Authorization").get(0).substring(7);
+        String header = request.getHeaders().getFirst("Authorization");
+        if (header == null || !header.startsWith(BEARER_PREFIX)) {
+            return null;
+        }
+        String token = header.substring(BEARER_PREFIX.length());
+        return token.isBlank() ? null : token;
     }
 
     private boolean isAuthMissing(ServerHttpRequest request) {
