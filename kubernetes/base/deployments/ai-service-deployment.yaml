@@ -25,7 +25,7 @@ spec:
       serviceAccountName: banking-app-sa
       containers:
       - name: ai-service
-        image: ghcr.io/speedscale/microsvc/ai-service:v1.4.139
+        image: ghcr.io/speedscale/microsvc/ai-service:v1.4.140
         imagePullPolicy: Always
         ports:
         - containerPort: 8080
