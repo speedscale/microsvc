@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [ master, develop ]
 
+# Read-only unless a job asks for more: test and replay jobs run code from the
+# pull request.
+permissions:
+  contents: read
+
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
