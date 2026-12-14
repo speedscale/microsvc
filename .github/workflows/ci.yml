@@ -13,26 +13,11 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
 
 jobs:
   test-backend:
     runs-on: ubuntu-latest
     
-    services:
-      postgres:
-        image: postgres:15
-        env:
-          POSTGRES_PASSWORD: password
-          POSTGRES_DB: banking_test
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 5432:5432
-
     steps:
     - uses: actions/checkout@v4
     
@@ -43,16 +28,17 @@ jobs:
         distribution: 'temurin'
         cache: maven
     
-    - name: Setup test database
-      run: |
-        PGPASSWORD=password psql -h localhost -U postgres -d banking_test -c "
-          CREATE SCHEMA IF NOT EXISTS user_service;
-          CREATE SCHEMA IF NOT EXISTS accounts_service;
-          CREATE SCHEMA IF NOT EXISTS transactions_service;
-        "
-    
-    - name: Test Backend Services
-      run: make test-backend
+    - name: Test and package Java services
+      run: make test-backend MAVEN_GOALS='-B -ntp clean package'
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: tested-jars
+        path: backend/*/target/*.jar
+        compression-level: 0
+        if-no-files-found: error
+        retention-days: 1
+        overwrite: true
 
   test-frontend:
     runs-on: ubuntu-latest
@@ -148,35 +134,56 @@ jobs:
         go test ./...
 
   build-and-push:
+    name: build-and-push (${{ matrix.service }})
     needs: [test-backend, test-frontend, test-go-services, proxymock-validation, replay-gate, e2e-test]
     runs-on: ubuntu-latest
-    # Runs on PRs too (amd64-only, no push) so the image build gates the merge,
-    # and on push to master (full multi-arch, pushed). Platforms/push are set
-    # per-event on the build step below.
 
     permissions:
       contents: read
       packages: write
 
     strategy:
-      # Don't let one service's transient registry flake cancel the other 7.
       fail-fast: false
       matrix:
-        service:
-          - user-service
-          - accounts-service
-          - transactions-service
-          - api-gateway
-          - ai-service
-          - frontend
-          - simulation-client
-          - fraud-service
-          - notification-service
-    
+        include:
+          - {service: user-service}
+          - {service: accounts-service, java: true}
+          - {service: transactions-service, java: true}
+          - {service: api-gateway, java: true}
+          - {service: ai-service}
+          - {service: frontend, root: '.'}
+          - {service: simulation-client, root: '.'}
+          - {service: fraud-service}
+          - {service: notification-service}
+
     steps:
-    - uses: actions/checkout@v4
-    
-    # QEMU is only needed for arm64 emulation, which we only build on master push.
+    - &checkout
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 2
+
+    - &version
+      name: Select image version
+      id: version
+      run: |
+        if [[ "$GITHUB_REF" == refs/heads/master ]] && git diff --quiet HEAD^ HEAD -- VERSION; then
+          ./scripts/version.sh bump patch
+        fi
+        echo "tag=$(./scripts/version.sh tag)" >> "$GITHUB_OUTPUT"
+        echo "sha_tag=$(./scripts/version.sh tag-sha)" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/download-artifact@v4
+      if: matrix.java
+      with:
+        name: tested-jars
+        path: ${{ runner.temp }}/jars
+
+    - name: Extract tested Spring Boot layers
+      if: matrix.java
+      run: |
+        java -Djarmode=layertools -jar "$RUNNER_TEMP/jars/${{ matrix.service }}/target/"*.jar \
+          extract --destination "$RUNNER_TEMP/layers/app"
+
     - name: Set up QEMU
       if: github.event_name == 'push'
       uses: docker/setup-qemu-action@v3
@@ -193,76 +200,37 @@ jobs:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
     
-    - name: Get version
-      id: version
-      run: |
-        if [[ "${{ github.ref }}" == "refs/heads/master" ]]; then
-          # On master: auto-increment patch unless VERSION was manually bumped
-          if git diff HEAD~1 --name-only 2>/dev/null | grep -q '^VERSION$'; then
-            echo "VERSION manually bumped in this commit, using as-is"
-            VERSION=$(./scripts/version.sh get)
-          else
-            CURRENT=$(./scripts/version.sh get)
-            IFS='.' read -r major minor patch <<< "$CURRENT"
-            VERSION="${major}.${minor}.$((patch + 1))"
-            echo "Auto-incrementing to $VERSION for deploy"
-          fi
-        else
-          VERSION=$(./scripts/version.sh get)
-        fi
-        SIMPLE_TAG="v${VERSION}"
-        SHA_TAG="v${VERSION}-$(git rev-parse --short HEAD)"
-        echo "version=$VERSION" >> $GITHUB_OUTPUT
-        echo "simple_tag=$SIMPLE_TAG" >> $GITHUB_OUTPUT
-        echo "sha_tag=$SHA_TAG" >> $GITHUB_OUTPUT
-        echo "Building version: $SIMPLE_TAG ($SHA_TAG)"
-    
     - name: Extract metadata
       id: meta
       uses: docker/metadata-action@v5
       with:
         images: ghcr.io/speedscale/microsvc/${{ matrix.service }}
         tags: |
-          type=raw,value=${{ steps.version.outputs.simple_tag }}
+          type=raw,value=${{ steps.version.outputs.tag }}
           type=raw,value=${{ steps.version.outputs.sha_tag }}
           type=raw,value=latest,enable={{is_default_branch}}
           type=ref,event=branch
           type=ref,event=pr
     
-    # PR: build amd64 only, no push (fast merge gate). Master push: full
-    # multi-arch and push to GHCR.
-    - name: Build and push Docker image
+    - name: Build image
       id: build
       uses: docker/build-push-action@v5
       continue-on-error: ${{ github.event_name == 'push' }}
-      with:
-        context: ${{
-          matrix.service == 'frontend' && './frontend' ||
-          matrix.service == 'simulation-client' && './simulation-client' ||
-          format('./backend/{0}', matrix.service) }}
+      with: &image
+        context: ${{ matrix.root || 'backend' }}/${{ matrix.service }}
+        # Override the Maven builder stage with the layers from test-backend.
+        build-contexts: ${{ matrix.java && format('builder={0}/layers', runner.temp) || '' }}
         platforms: ${{ github.event_name == 'push' && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
         push: ${{ github.event_name == 'push' }}
         tags: ${{ steps.meta.outputs.tags }}
         labels: ${{ steps.meta.outputs.labels }}
-        cache-from: type=gha
-        cache-to: type=gha,mode=max
+        cache-from: type=gha,scope=${{ matrix.service }}
+        cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 
-    # Retry once on master to absorb transient GHCR push errors
-    # (e.g. "error writing layer blob: not_found"). Cache makes this fast.
-    - name: Retry build and push (transient registry errors)
+    - name: Retry failed publication
       if: github.event_name == 'push' && steps.build.outcome == 'failure'
       uses: docker/build-push-action@v5
-      with:
-        context: ${{
-          matrix.service == 'frontend' && './frontend' ||
-          matrix.service == 'simulation-client' && './simulation-client' ||
-          format('./backend/{0}', matrix.service) }}
-        platforms: linux/amd64,linux/arm64
-        push: true
-        tags: ${{ steps.meta.outputs.tags }}
-        labels: ${{ steps.meta.outputs.labels }}
-        cache-from: type=gha
-        cache-to: type=gha,mode=max
+      with: *image
 
   update-k8s-manifests:
     needs: [build-and-push]
@@ -273,27 +241,16 @@ jobs:
       contents: write
     
     steps:
-    - uses: actions/checkout@v4
-      with:
-        token: ${{ secrets.GITHUB_TOKEN }}
-    
-    - name: Auto-bump and sync all versions
+    - *checkout
+    - *version
+    - name: Sync release manifests
+      env:
+        NEW_TAG: ${{ steps.version.outputs.tag }}
       run: |
-        # Auto-increment patch unless VERSION was manually bumped in this merge
-        if git diff HEAD~1 --name-only 2>/dev/null | grep -q '^VERSION$'; then
-          echo "VERSION manually bumped in this commit, syncing manifests only"
-        else
-          ./scripts/version.sh bump patch
-        fi
-
-        NEW_TAG=$(./scripts/version.sh tag)
-        echo "Releasing $NEW_TAG"
-
         make update-k8s-version
         make update-frontend-version
         make update-backend-version
 
-        # Always commit — the bump itself guarantees a diff
         git config --local user.email "action@github.com"
         git config --local user.name "GitHub Action"
         git add VERSION kubernetes/base/deployments/ frontend/package.json simulation-client/package.json backend/*/pom.xml
@@ -363,32 +320,14 @@ jobs:
           frontend/test-results/
         retention-days: 30
 
-  # Single aggregate check for branch protection. Require ONLY this context on
-  # master instead of every test + per-service build matrix leg — it stays green
-  # only if all of them pass, and automatically covers services added later.
   ci-gate:
-    needs:
-      - test-backend
-      - test-frontend
-      - test-go-services
-      - proxymock-validation
-      - replay-gate
-      - e2e-test
-      - build-and-push
-    if: ${{ always() }}
+    needs: [test-backend, test-frontend, test-go-services, proxymock-validation, replay-gate, e2e-test, build-and-push]
+    if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Fail if any required job did not succeed
-        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
-        run: |
-          echo "One or more required jobs failed or were cancelled:"
-          echo "  test-backend=${{ needs.test-backend.result }}"
-          echo "  test-frontend=${{ needs.test-frontend.result }}"
-          echo "  test-go-services=${{ needs.test-go-services.result }}"
-          echo "  proxymock-validation=${{ needs.proxymock-validation.result }}"
-          echo "  replay-gate=${{ needs.replay-gate.result }}"
-          echo "  e2e-test=${{ needs.e2e-test.result }}"
-          echo "  build-and-push=${{ needs.build-and-push.result }}"
-          exit 1
-      - name: All required checks passed
-        run: echo "All required jobs succeeded."
+    - name: Check every required job
+      env:
+        RESULTS: ${{ toJSON(needs) }}
+      run: |
+        jq 'map_values(.result)' <<< "$RESULTS"
+        jq -e 'all(.[]; .result == "success")' <<< "$RESULTS"

@@ -72,11 +72,12 @@ docker-clean-versioned:
 
 # Test targets
 .PHONY: test-backend test-frontend test-all test-e2e validate-e2e
+MAVEN_GOALS ?= test
 test-backend:
 	@echo "Running backend tests..."
-	@for service in $(SERVICES); do \
+	@set -e; for service in $(SERVICES); do \
 		echo "Testing $$service..."; \
-		cd backend/$$service && ./mvnw test && cd ../..; \
+		(cd backend/$$service && ./mvnw $(MAVEN_GOALS)); \
 	done
 
 test-frontend:
