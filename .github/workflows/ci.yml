@@ -69,6 +69,10 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
+    - name: Verify synthetic banking snapshot IDs
+      working-directory: kubernetes/overlays/speedscale-demo
+      run: python3 fixtures.py | diff -u snapshots.yaml -
+
     - name: Set up .NET 8
       uses: actions/setup-dotnet@v4
       with:

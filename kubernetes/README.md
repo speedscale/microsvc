@@ -4,7 +4,9 @@ This directory contains Kubernetes manifests for deploying the banking applicati
 
 ## Quick Start
 
-Deploy the application using the Makefile:
+For a fresh Speedscale tenant, follow the [synthetic banking demo setup](overlays/speedscale/responders/README.md). The `make speedscale-demo` target provisions the tenant, deploys the stack and tests the responders.
+
+For the base application or an existing Speedscale installation, use the Makefile.
 
 ```bash
 # Deploy core application
@@ -13,7 +15,7 @@ make k8s-deploy
 # Deploy observability stack (optional)
 make observability-deploy
 
-# Deploy with Speedscale overlay (optional)
+# Deploy with the original Speedscale overlay (requires existing assets)
 make speedscale-deploy
 
 # Check status

@@ -132,7 +132,7 @@ install-git-hooks:
 	@echo "Git hooks enabled (core.hooksPath=.githooks)."
 
 # Kubernetes targets - Consolidated
-.PHONY: k8s-deploy observability-deploy speedscale-deploy k8s-cleanup k8s-status
+.PHONY: k8s-deploy observability-deploy speedscale-deploy speedscale-demo k8s-cleanup k8s-status
 k8s-deploy:
 	@echo "Deploying banking application to Kubernetes..."
 	kubectl apply -k $(KUSTOMIZE_DIR)/
@@ -144,6 +144,16 @@ observability-deploy:
 speedscale-deploy:
 	@echo "Deploying with Speedscale overlay..."
 	kubectl apply -k kubernetes/overlays/speedscale/
+
+speedscale-demo:
+	@test -n "$$KUBE_CONTEXT" && test -n "$$TENANT" && test -n "$$SPEEDCTL_CONFIG" || \
+		{ echo "Set KUBE_CONTEXT, TENANT and SPEEDCTL_CONFIG for the demo." >&2; exit 2; }
+	@replays=$$(kubectl --context "$$KUBE_CONTEXT" -n banking-app get trafficreplay -o json) || exit 1; \
+		printf '%s' "$$replays" | jq -e 'all(.items[]; .spec.testConfigID == "banking-synthetic-v1")' >/dev/null || \
+		{ echo "Use a clean cluster. Found a different banking-app replay configuration." >&2; exit 1; }
+	kubernetes/overlays/speedscale/responders/provision.sh --demo "$$TENANT" "$$SPEEDCTL_CONFIG" "$$SPEEDCTL_CONTEXT"
+	kubectl --context "$$KUBE_CONTEXT" apply -k kubernetes/overlays/speedscale-demo/
+	kubernetes/testing/banking-demo.sh "$$KUBE_CONTEXT"
 
 k8s-cleanup:
 	@echo "Cleaning up all Kubernetes resources..."
@@ -280,6 +290,7 @@ help:
 	@echo "Kubernetes:"
 	@echo "  k8s-deploy         - Deploy banking application to Kubernetes"
 	@echo "  observability-deploy - Deploy observability stack (Grafana, Prometheus, Jaeger)"
+	@echo "  speedscale-demo    - Provision, deploy and test the synthetic banking demo"
 	@echo "  speedscale-deploy  - Deploy with Speedscale overlay"
 	@echo "  k8s-cleanup        - Clean up all Kubernetes resources"
 	@echo "  k8s-status         - Check deployment status"

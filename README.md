@@ -17,9 +17,12 @@ open http://localhost:16686     # Jaeger
 ```
 
 ### Deploy to Kubernetes
+
+Follow the [banking demo setup](kubernetes/overlays/speedscale/responders/README.md) for a fresh cluster and tenant. The repository includes all synthetic provider responses.
+
 ```bash
-# Deploy the full app after provisioning the responder assets in your tenant
-kubectl apply -k kubernetes/overlays/speedscale/
+# After installing the Speedscale operator, deploy and test the synthetic demo
+make speedscale-demo KUBE_CONTEXT=your-context TENANT=your-tenant SPEEDCTL_CONFIG="$HOME/.speedscale/config.yaml"
 
 # Or deploy without Speedscale routing
 kubectl apply -k kubernetes/overlays/local/
@@ -105,9 +108,9 @@ flowchart LR
 
 ## Traffic Replay
 
-Install the Speedscale operator and [provision the banking responder assets](kubernetes/overlays/speedscale/responders/README.md) in the tenant used by that operator before deploying the `speedscale` overlay. The overlay binds six workloads to snapshots with `TrafficReplay` resources in responder-only mode.
+[Deploy the synthetic demo](kubernetes/overlays/speedscale/responders/README.md) with `make speedscale-demo`. The `speedscale-demo` overlay binds six workloads to synthetic snapshots with `TrafficReplay` resources in responder-only mode. Existing installations can keep using `speedscale` with their original snapshot IDs.
 
-| Workload | Recorded snapshot serves |
+| Workload | Snapshot serves |
 |---|---|
 | `banking-ai` | All 5 LLM provider responses |
 | `banking-accounts` | Plaid balance lookups |
@@ -116,7 +119,7 @@ Install the Speedscale operator and [provision the banking responder assets](kub
 | `banking-notification` | Slack, SendGrid, Twilio |
 | `banking-user` | Auth dependencies |
 
-The operator's mutating webhook injects a `speedscale-initproxy-responder` init container into each app pod, which rewrites `/etc/hosts` so outbound third-party hostnames resolve to the in-cluster responder. The responder matches each outbound request by signature (host + method + URL path + body shape) and serves the recorded response.
+The operator's mutating webhook injects a `speedscale-initproxy-responder` init container into each app pod, which rewrites `/etc/hosts` so outbound third-party hostnames resolve to the in-cluster responder. The responder serves a matching response or returns HTTP 404 on a miss.
 
 A PostSync hook (`kubernetes/overlays/speedscale/responders/tr-postsync-reroll.yaml`) rolls any workload whose pods are missing the responder init container after every ArgoCD sync, so a webhook race during a rolling deploy can't silently disable the responder for one of the services.
 
