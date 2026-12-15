@@ -1,9 +1,6 @@
 # Speedscale responder mocks
 
-In-cluster Speedscale **responder-only** `TrafficReplay` CRs that serve every
-third-party outbound call for each service from recorded snapshots — fail-closed
-(404 on no-match, no passthrough), so the app exercises its real integration code
-paths with zero external egress.
+The banking overlay uses six Speedscale `TrafficReplay` resources to serve third-party calls from mock snapshots. The responders return a 404 when a request has no match.
 
 Coverage (≈20 third-party APIs across 6 services):
 
@@ -16,38 +13,30 @@ Coverage (≈20 third-party APIs across 6 services):
 | user | `banking-user-mocks` | Socure, Jumio, HaveIBeenPwned |
 | ai | `banking-ai-mocks` | Anthropic, OpenAI, Gemini, xAI, OpenRouter |
 
-## Prerequisites (per Speedscale tenant)
+## Provision your tenant
 
-The `snapshotID`s and the `banking-mock-fail-closed` test config below must
-exist in the target tenant. Push them:
+Install the Speedscale operator in your cluster. Configure `speedctl` for the same tenant as the operator. The six snapshot IDs in this directory and the `banking-mock-fail-closed` test config must resolve in that tenant before you apply the overlay.
+
+From the repository root, use `--check` to verify an existing setup. Pass your tenant name and the path to its `speedctl` config file. Add the config context as the final argument if you use a context other than the active one.
 
 ```sh
-speedctl push snapshot <id>
-speedctl push test-config banking-mock-fail-closed.json
+kubernetes/overlays/speedscale/responders/provision.sh --check YOUR_TENANT ~/.speedscale/config.yaml
 ```
 
-`banking-mock-fail-closed.json` (in this directory) is a fail-closed mock
-config: no passthrough (404 on no-match, no real egress). Do NOT set
-`cluster.sidecarTlsOut` for tenants running this overlay: these workloads
-carry eBPF capture annotations (`capture.speedscale.com/*`), and the operator
-webhook rejects sidecar injection alongside them ("cannot be used in
-conjunction with sidecar.speedscale.com/inject"), which fails every
-TrafficReplay at init. Outbound visibility here comes from the eBPF tap, not
-a goproxy sidecar; the sidecar-based variant belongs to the
-`speedscale-sidecar` overlay's tenant.
+If any snapshot is missing, request the `banking-responder-snapshots.tar.gz` bundle from Speedscale. The bundle contains the snapshot metadata and traffic needed for import. Extract it and pass the extracted folder to `provision.sh`. The script checks the tenant, uploads missing assets, and waits for the six snapshots to finish analysis. It uses `speedctl` and `jq`.
 
-The Speedscale operator must be installed in the cluster.
+```sh
+tar -xzf banking-responder-snapshots.tar.gz
+kubernetes/overlays/speedscale/responders/provision.sh ./banking-responder-snapshots YOUR_TENANT ~/.speedscale/config.yaml
+```
+
+If only the test config is missing, upload the JSON file in this directory with [`speedctl put test-config`](https://docs.speedscale.com/concepts/test_config/#how-can-i-integrate-test-configs-with-my-gitops-workflow). Keep `cluster.sidecarTlsOut` absent for this overlay so the operator can use the responder init container alongside eBPF capture.
 
 ## Apply
 
 ```sh
-kubectl apply -f kubernetes/overlays/speedscale/responders/
+kubectl apply -k kubernetes/overlays/speedscale/
+kubectl -n banking-app get trafficreplay
 ```
 
-The operator provisions a responder pod + redis per service, injects the
-`speedscale-goproxy` sidecar into each SUT, and routes outbound to the
-responder. Remove with `kubectl delete -f .` to restore normal (real-egress)
-behavior.
-
-> Note: each `TrafficReplay` pins a `snapshotID`. These IDs are stable across the
-> `elastic` (staging) and `external` (dev) tenants where the snapshots were pushed.
+The operator creates a responder for each workload. The `speedscale-initproxy-responder` init container routes outbound calls to that responder. If you applied the overlay before provisioning and a replay remains failed, recreate the failed `TrafficReplay` through the deployment tool after the assets are ready.

@@ -18,7 +18,7 @@ open http://localhost:16686     # Jaeger
 
 ### Deploy to Kubernetes
 ```bash
-# Deploy the full app with traffic replay support
+# Deploy the full app after provisioning the responder assets in your tenant
 kubectl apply -k kubernetes/overlays/speedscale/
 
 # Or deploy without Speedscale routing
@@ -105,7 +105,7 @@ flowchart LR
 
 ## Traffic Replay
 
-The `speedscale` overlay deploys the app alongside the Speedscale operator and binds every service to a recorded snapshot via a `TrafficReplay` (responder-only mode):
+Install the Speedscale operator and [provision the banking responder assets](kubernetes/overlays/speedscale/responders/README.md) in the tenant used by that operator before deploying the `speedscale` overlay. The overlay binds six workloads to snapshots with `TrafficReplay` resources in responder-only mode.
 
 | Workload | Recorded snapshot serves |
 |---|---|
