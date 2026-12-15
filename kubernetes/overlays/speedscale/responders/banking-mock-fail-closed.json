@@ -3,8 +3,7 @@
     "cleanup": "inventory",
     "logLevel": "info",
     "logsCollected": false,
-    "replayMode": "responder-only",
-    "sidecarTlsOut": true
+    "replayMode": "responder-only"
   },
   "generator": {
     "evaluationIntervals": 5,
