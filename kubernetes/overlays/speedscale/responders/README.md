@@ -1,12 +1,12 @@
 # Banking responder setup
 
-For a new tenant, run `make speedscale-demo` from the repository root. It builds six synthetic snapshots from [the banking client fixtures](../../speedscale-demo/fixtures.py), provisions your Speedscale tenant, applies [the demo overlay](../../speedscale-demo/kustomization.yaml) with `kubectl apply -k`, and tests the deployed application. All provider credentials in the overlay are dummy values. Leave them in place.
+For a new tenant, run `make speedscale-demo` from the repository root. It imports six snapshots from the [22 synthetic RRPair Markdown files](../../speedscale-demo/fixtures/), applies [the demo overlay](../../speedscale-demo/kustomization.yaml) with `kubectl apply -k`, and tests the deployed application. All provider credentials in the overlay are dummy values. Leave them in place.
 
 ## Prepare a clean cluster
 
 Use a disposable cluster with a default storage class for the 3 GiB Postgres volume. The overlay creates the `banking-app` and `observability` namespaces and cluster-wide monitoring roles. Keep it separate from other installs. No Istio installation is required. Use a network plugin that enforces Kubernetes NetworkPolicy if you need a network-level block on public egress from the six workloads.
 
-Install Bash, Make, Python 3.9+, jq, kubectl with Kustomize 5, and [speedctl](https://docs.speedscale.com/getting-started/installation/install/cli/). Initialize speedctl with your Speedscale API key. Use an account that can create test configs and push and analyze snapshots.
+Install Bash, Make, shasum, jq, kubectl with Kustomize 5, [proxymock](https://docs.speedscale.com/proxymock/getting-started/quickstart-cli/) and [speedctl](https://docs.speedscale.com/getting-started/installation/install/cli/). Initialize speedctl with your Speedscale API key. Both commands use the same config file. Use an account that can create test configs and push and analyze snapshots.
 
 Install the [Speedscale operator](https://docs.speedscale.com/getting-started/installation/install/kubernetes-operator/) with eBPF enabled and the same tenant credentials. For example, with Helm and your key in `SPEEDSCALE_API_KEY`, choose a unique cluster name and a Kubernetes context.
 
@@ -68,9 +68,19 @@ For `NotFound`, confirm that the operator and speedctl use the same tenant. If a
 
 ## Update the fixtures
 
-The fixtures contain invented examples of the clients' outbound calls. The generator derives each snapshot ID from its RRPairs and responder transforms. It keeps host, method, path and query matching, ignores dynamic request bodies outside accounts, and normalizes the email segment of the breach lookup. Each endpoint returns one fixed response.
+Each [service directory](../../speedscale-demo/fixtures/) contains one Markdown file per outbound call. For example, edit [the Plaid balance response](../../speedscale-demo/fixtures/accounts/plaid-balance.md) to change the balance. Use invented data only. Keep the internal section intact.
 
-After changing a fixture, run `python3 kubernetes/overlays/speedscale-demo/fixtures.py > kubernetes/overlays/speedscale-demo/snapshots.yaml`, then run `make speedscale-demo` in a clean test environment. Commit the updated IDs with the fixture source. The provisioner builds temporary snapshot files locally and removes them on exit.
+The JSON file beside each directory contains the snapshot name and matching rules. The mocks match host, method, path and query. They ignore dynamic JSON request bodies outside accounts and normalize the email segment of the breach lookup. Each endpoint returns one fixed response.
+
+The provisioner runs `proxymock files convert` on temporary copies of the Markdown and uses `speedctl push snapshot` to upload each service's traffic and rules together. The application test reads the same Markdown. Both commands remove their temporary files on exit.
+
+When you change a Markdown file or matching rule, update the affected snapshot ID and test in a clean environment. Commit the new IDs with the fixtures. CI checks the IDs against the files.
+
+```sh
+demo=kubernetes/overlays/speedscale-demo
+"$demo/snapshot-ids.sh" > "$demo/snapshots.yaml"
+make speedscale-demo
+```
 
 ## Existing installations
 

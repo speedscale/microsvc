@@ -1,0 +1,25 @@
+{
+  "tokenizerConfig": {
+    "responder": [
+      {
+        "extractor": {
+          "type": "empty"
+        },
+        "transforms": [
+          {
+            "type": "delete_sig",
+            "config": {
+              "key": "http:requestBodyJSON"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "meta": {
+    "name": "banking-synthetic-v1-fraud",
+    "services": [
+      "banking-fraud"
+    ]
+  }
+}

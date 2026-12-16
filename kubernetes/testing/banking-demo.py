@@ -1,5 +1,7 @@
 """Run inside banking-ai after verifying routing for all six deployments."""
 
+import base64
+import gzip
 import http.client
 import json
 import socket
@@ -9,6 +11,15 @@ import time
 import uuid
 
 import httpx
+
+
+def payload(message, compressed):
+    body = base64.b64decode(message.get("bodyBase64", ""))
+    if body and compressed == "gzip":
+        body = gzip.decompress(body)
+    if message.get("headers", {}).get("Content-Type") == ["application/json"]:
+        return json.loads(body)
+    return body.decode()
 
 
 def check_mock(ip, url, body, expected, status=200):
@@ -92,9 +103,15 @@ def workflow():
 
 
 fixtures, responders = json.loads(sys.argv[1]), json.loads(sys.argv[2])
-for service, calls in fixtures.items():
-    for call in calls:
-        check_mock(responders[service], *call)
+assert len(fixtures) == 22, "Expected all 22 banking RRPairs"
+for service, ip in responders.items():
+    calls = [pair for pair in fixtures if pair["service"] == f"banking-{service}"]
+    assert calls, service
+    for pair in calls:
+        req, res = pair["http"]["req"], pair["http"]["res"]
+        body = None if req["method"] == "GET" else payload(req, pair["compressed"])
+        expected = payload(res, pair["compressed"])
+        check_mock(ip, req["host"] + req["uri"], body, expected, res["statusCode"])
     print(f"{service} returned {len(calls)} expected mock responses.")
 
 check_mock(responders["user"], "haveibeenpwned.com/api/v3/breachedaccount/another@example.com", None, [])

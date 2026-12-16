@@ -57,10 +57,23 @@ if $synthetic || ! $check; then
 fi
 
 if $synthetic; then
-  command -v python3 >/dev/null || fail 'Install Python 3 before running this command.'
+  command -v proxymock >/dev/null || fail 'Install proxymock before running this command.'
   manifests=("$demo/snapshots.yaml")
-  python3 "$demo/fixtures.py" "$scratch/data" > "$scratch/snapshots.yaml"
-  diff -u "$demo/snapshots.yaml" "$scratch/snapshots.yaml" || fail "Demo snapshot IDs are out of date."
+  "$demo/snapshot-ids.sh" | diff -u "$demo/snapshots.yaml" - || fail "Demo snapshot IDs are out of date."
+  # Push the RRPairs with explicit responder rules, including on a first upload.
+  while read -r service id; do
+    target="$scratch/data/snapshots/$id"
+    mkdir "$target"
+    # speedctl rewrites its local metadata during upload. Keep the original for verification.
+    cp "$demo/fixtures/$service.json" "$scratch/$id.json"
+    jq --arg id "$id" '.id = $id | .status = "Complete"' "$scratch/$id.json" > "$target.json"
+    SPEEDCTL_CONFIG="$config" SPEEDCTL_CONTEXT="$context" "$demo/read-fixtures.sh" "$service" > "$target/raw.jsonl"
+    files=("$demo/fixtures/$service/"*.md)
+    jq -se --arg service "banking-$service" --argjson count "${#files[@]}" '
+      length == $count and all(.[]; .service == $service and .direction == "OUT" and .isTls)
+    ' "$target/raw.jsonl" >/dev/null || fail "Invalid demo traffic for $service."
+  done < <(awk '$1 == "name:" {sub(/^replay-banking-/, "", $2); service=$2}
+                $1 == "snapshotID:" {print service, $2}' "$demo/snapshots.yaml")
   test_config=$(awk '$1 == "testConfigID:" {print $2; exit}' "$demo/snapshots.yaml")
   jq --arg id "$test_config" '.id = $id' "$config_file" > "$scratch/demo.json"
   config_file="$scratch/demo.json"
@@ -111,8 +124,8 @@ for id in $ids; do
   jq -e '.status == "Complete" and (.recordsProcessed | tonumber) > 0' \
     <<< "$snapshot" >/dev/null || fail "Snapshot $id is not ready. Check its analysis status in Speedscale."
   if $synthetic; then
-    jq -e --slurpfile pairs "$scratch/data/snapshots/$id/raw.jsonl" --slurpfile meta "$scratch/data/snapshots/$id.json" '
-      .id == $meta[0].id and .meta.name == $meta[0].meta.name and
+    jq -e --arg id "$id" --slurpfile pairs "$scratch/data/snapshots/$id/raw.jsonl" --slurpfile meta "$scratch/$id.json" '
+      .id == $id and .meta.name == $meta[0].meta.name and
       (.recordsProcessed | tonumber) == ($pairs | length) and
       ([.tokenizerConfig.responder[]? | del(.id, .tags)] == $meta[0].tokenizerConfig.responder) and
       ([.outTraffic[] | select(.tls and .port == 443) | range(.numRequests) as $i | .hostname] | sort)

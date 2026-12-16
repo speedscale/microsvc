@@ -1,0 +1,50 @@
+{
+  "tokenizerConfig": {
+    "responder": [
+      {
+        "extractor": {
+          "type": "empty"
+        },
+        "transforms": [
+          {
+            "type": "delete_sig",
+            "config": {
+              "key": "http:requestBodyJSON"
+            }
+          }
+        ]
+      },
+      {
+        "filters": {
+          "filters": [
+            {
+              "include": true,
+              "operator": "REGEX",
+              "detectedLocation": "^/api/v3/breachedaccount/[^/]+$"
+            }
+          ]
+        },
+        "extractor": {
+          "type": "http_url",
+          "config": {
+            "index": "3"
+          }
+        },
+        "transforms": [
+          {
+            "type": "constant",
+            "config": {
+              "new": "demo"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "meta": {
+    "name": "banking-synthetic-v1-user",
+    "services": [
+      "banking-user"
+    ]
+  }
+}

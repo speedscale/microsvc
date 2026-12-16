@@ -41,5 +41,5 @@ done
 
 "${k[@]}" rollout status deployment/banking-gateway --timeout=5m
 "${k[@]}" rollout status deployment/banking-frontend --timeout=5m
-fixtures=$(cd "$demo" && python3 -B -c 'import fixtures, json; print(json.dumps(fixtures.FIXTURES))')
+fixtures=$("$demo/read-fixtures.sh" "${services[@]}" | jq -cs 'map({service, compressed: .tags.compressed, http})')
 "${k[@]}" exec -i deployment/banking-ai -c ai-service -- python -u - "$fixtures" "$responders" < "$testing/banking-demo.py"

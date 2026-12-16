@@ -5,7 +5,7 @@ metadata:
   namespace: banking-app
   name: replay-banking-accounts
 spec:
-  snapshotID: 8402109b-39b9-53b0-bdab-fe7ed01b0d83
+  snapshotID: 15510c8d-9299-884e-8add-4b0dd0c3c022
   testConfigID: banking-synthetic-v1
 ---
 apiVersion: speedscale.com/v1
@@ -14,7 +14,7 @@ metadata:
   namespace: banking-app
   name: replay-banking-transactions
 spec:
-  snapshotID: 51ce3de3-d365-5212-afdb-77e419fd2f08
+  snapshotID: 495f9e5b-0781-8b93-8a8c-e244dbede076
   testConfigID: banking-synthetic-v1
 ---
 apiVersion: speedscale.com/v1
@@ -23,7 +23,7 @@ metadata:
   namespace: banking-app
   name: replay-banking-fraud
 spec:
-  snapshotID: af345c4b-3586-5b0e-b06c-d1f332df950c
+  snapshotID: dada42d8-aae9-80f2-8ccc-9e015c769fd6
   testConfigID: banking-synthetic-v1
 ---
 apiVersion: speedscale.com/v1
@@ -32,7 +32,7 @@ metadata:
   namespace: banking-app
   name: replay-banking-notification
 spec:
-  snapshotID: bc5f2afc-d48f-57aa-a55f-5f41e817b74c
+  snapshotID: 2f24dc57-7882-88b8-8c41-d54cb9f247b5
   testConfigID: banking-synthetic-v1
 ---
 apiVersion: speedscale.com/v1
@@ -41,7 +41,7 @@ metadata:
   namespace: banking-app
   name: replay-banking-user
 spec:
-  snapshotID: 0d2ec1ee-8e4f-5689-a436-e90cfb21e87f
+  snapshotID: 201fc432-1290-870e-8485-29fc487d934c
   testConfigID: banking-synthetic-v1
 ---
 apiVersion: speedscale.com/v1
@@ -50,5 +50,5 @@ metadata:
   namespace: banking-app
   name: replay-banking-ai
 spec:
-  snapshotID: 62f0d0e8-b8b4-548d-9047-479df2938350
+  snapshotID: 17ad11b8-4563-827e-86a4-8347b9dcb090
   testConfigID: banking-synthetic-v1
