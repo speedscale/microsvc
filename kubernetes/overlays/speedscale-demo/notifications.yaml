@@ -1,0 +1,40 @@
+# A consumer that joins before topic creation can keep an empty assignment.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: banking-notification
+  namespace: banking-app
+spec:
+  template:
+    spec:
+      initContainers:
+      - name: wait-for-kafka
+        image: bitnamilegacy/kafka:3.7.1
+        command:
+        - kafka-topics.sh
+        - --bootstrap-server
+        - banking-kafka:9092
+        - --create
+        - --if-not-exists
+        - --topic
+        - transaction-events
+        - --partitions
+        - "1"
+        - --replication-factor
+        - "1"
+      - name: wait-for-mongo
+        image: busybox:1.35
+        command: ["sh", "-c", "until nc -z banking-mongodb 27017; do sleep 2; done"]
+---
+# The base command bypasses the Mongo image entrypoint and binds only to loopback.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mongodb
+  namespace: banking-app
+spec:
+  template:
+    spec:
+      containers:
+      - name: mongodb
+        command: ["mongod", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]

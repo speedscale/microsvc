@@ -69,6 +69,10 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
+    - name: Verify synthetic banking snapshot IDs
+      working-directory: kubernetes/overlays/speedscale-demo
+      run: ./snapshot-ids.sh | diff -u snapshots.yaml -
+
     - name: Set up .NET 8
       uses: actions/setup-dotnet@v4
       with:
@@ -78,6 +82,13 @@ jobs:
       env:
         PROXYMOCK_API_KEY: ${{ secrets.PROXYMOCK_API_KEY }}
       run: ./scripts/run-proxymock-validation.sh
+
+    - name: Read the banking fixtures with proxymock
+      working-directory: kubernetes/overlays/speedscale-demo
+      run: |
+        export PATH="$HOME/.speedscale:$PATH"
+        proxymock --no-cert-install search --in fixtures -o json |
+          jq -e '.skipped == 0 and (.rows | length) == 22 and all(.rows[]; .tls and .direction == "OUT")'
   
   # Replays recorded traffic against a service built from this change, with its
   # dependencies mocked, so a regression is caught before merge.

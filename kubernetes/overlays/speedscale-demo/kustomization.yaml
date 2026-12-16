@@ -1,0 +1,32 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../speedscale
+- network-policies.yaml
+patches:
+# The operator treats the injection label as proof that Istio is installed.
+- target:
+    kind: Namespace
+    name: banking-app
+  patch: |-
+    - op: remove
+      path: /metadata/labels/istio-injection
+- target:
+    kind: Deployment|Job
+    namespace: banking-app
+  patch: |-
+    - op: remove
+      path: /spec/template/metadata/annotations/sidecar.istio.io~1inject
+- path: snapshots.yaml
+- path: notifications.yaml
+# Start automatic traffic only after the routing checks pass.
+- target:
+    kind: Job
+    name: seed-user-pool
+  patch: |-
+    - op: add
+      path: /spec/suspend
+      value: true
+replicas:
+- name: banking-sim
+  count: 0

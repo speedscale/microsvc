@@ -1,0 +1,36 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: banking-internal-only
+  namespace: banking-app
+spec:
+  podSelector:
+    matchExpressions:
+    - key: app
+      operator: In
+      values: [banking-accounts, banking-ai, banking-fraud, banking-notification, banking-transactions, banking-user]
+  policyTypes: [Egress]
+  egress:
+  - to:
+    - namespaceSelector: {}
+  - ports:
+    - {protocol: UDP, port: 53}
+    - {protocol: TCP, port: 53}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mongodb-notifications-only
+  namespace: banking-app
+spec:
+  podSelector:
+    matchLabels:
+      app: mongodb
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: banking-notification
+    ports:
+    - port: 27017

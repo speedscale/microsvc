@@ -1,0 +1,11 @@
+{
+  "tokenizerConfig": {
+    "responder": []
+  },
+  "meta": {
+    "name": "banking-synthetic-v1-accounts",
+    "services": [
+      "banking-accounts"
+    ]
+  }
+}
