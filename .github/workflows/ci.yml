@@ -146,14 +146,15 @@ jobs:
 
   build-and-push:
     name: build-and-push (${{ matrix.service }})
-    needs: [test-backend, test-frontend, test-go-services, proxymock-validation, replay-gate, e2e-test]
+    if: github.event_name == 'push'
+    needs: &build_needs [test-backend, test-frontend, test-go-services, proxymock-validation, replay-gate, e2e-test]
     runs-on: ubuntu-latest
 
     permissions:
       contents: read
       packages: write
 
-    strategy:
+    strategy: &build_matrix
       fail-fast: false
       matrix:
         include:
@@ -167,7 +168,7 @@ jobs:
           - {service: fraud-service}
           - {service: notification-service}
 
-    steps:
+    steps: &build_steps
     - &checkout
       uses: actions/checkout@v4
       with:
@@ -242,6 +243,16 @@ jobs:
       if: github.event_name == 'push' && steps.build.outcome == 'failure'
       uses: docker/build-push-action@v5
       with: *image
+
+  # The same build for a pull request. It runs code from the pull request, so its
+  # token is read-only, and the steps that publish run only on a push.
+  build-images:
+    name: build-images (${{ matrix.service }})
+    if: github.event_name == 'pull_request'
+    needs: *build_needs
+    runs-on: ubuntu-latest
+    strategy: *build_matrix
+    steps: *build_steps
 
   update-k8s-manifests:
     needs: [build-and-push]
@@ -332,13 +343,15 @@ jobs:
         retention-days: 30
 
   ci-gate:
-    needs: [test-backend, test-frontend, test-go-services, proxymock-validation, replay-gate, e2e-test, build-and-push]
+    needs: [test-backend, test-frontend, test-go-services, proxymock-validation, replay-gate, e2e-test, build-and-push, build-images]
     if: always()
     runs-on: ubuntu-latest
     steps:
+    # One of the two build jobs is skipped on every event.
     - name: Check every required job
       env:
         RESULTS: ${{ toJSON(needs) }}
       run: |
         jq 'map_values(.result)' <<< "$RESULTS"
-        jq -e 'all(.[]; .result == "success")' <<< "$RESULTS"
+        jq -e '([."build-and-push", ."build-images"] | map(.result) | sort) == ["skipped", "success"]
+          and (del(."build-and-push", ."build-images") | all(.[]; .result == "success"))' <<< "$RESULTS"
