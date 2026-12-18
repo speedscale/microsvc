@@ -9,10 +9,12 @@
 # run non-interactively. Port 127.0.0.1:5432 must be free (proxymock binds it); if it is not, run
 # `make proxymock-validation-docker` instead.
 #
-# CI and local: PROXYMOCK_API_KEY (GitHub secret; same key as https://app.speedscale.com/profile).
+# Local: PROXYMOCK_API_KEY is the key from https://app.speedscale.com/profile.
+# CI: the GitHub secret PROXYMOCK_DEV_API_KEY, a key of dev.speedscale.com.
 # If proxymock is uninitialized and no key is set, the script exits 0 (skip).
 #
 # Optional env:
+#   PROXYMOCK_APP_URL         Speedscale address the key belongs to (default app.speedscale.com)
 #   PROXYMOCK_DIR             recording dir, relative to backend/user-service (default proxymock/recorded-complete)
 #   PROXYMOCK_REPLAY_FAIL_IF  passed to `proxymock replay --fail-if`
 #
@@ -43,11 +45,11 @@ PM_VER_OUT=$(proxymock version 2>&1) || true
 if echo "$PM_VER_OUT" | grep -Fq "not initialized"; then
   if [ -z "${PROXYMOCK_API_KEY:-}" ]; then
     echo "Skipping proxymock validation: proxymock is not initialized and no API key is set."
-    echo "Set GitHub secret PROXYMOCK_API_KEY or run: proxymock init --api-key <key>"
+    echo "Set GitHub secret PROXYMOCK_DEV_API_KEY or run: proxymock init --api-key <key>"
     exit 0
   fi
   for attempt in 1 2 3; do
-    if proxymock init -y --app-url app.speedscale.com --api-key "$PROXYMOCK_API_KEY"; then
+    if proxymock init -y --app-url "${PROXYMOCK_APP_URL:-app.speedscale.com}" --api-key "$PROXYMOCK_API_KEY"; then
       break
     fi
     if [ "$attempt" -eq 3 ]; then
