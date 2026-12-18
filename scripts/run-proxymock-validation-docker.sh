@@ -16,6 +16,7 @@ ROOT="$(dirname "$SCRIPT_DIR")"
 
 exec docker run --rm \
   -e PROXYMOCK_API_KEY \
+  -e PROXYMOCK_APP_URL \
   -e HOME=/root \
   -v "${ROOT}:/work" \
   -w /work \

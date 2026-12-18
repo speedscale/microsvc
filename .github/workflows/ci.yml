@@ -80,7 +80,8 @@ jobs:
 
     - name: Proxymock validation (install, init, build, mock+replay)
       env:
-        PROXYMOCK_API_KEY: ${{ secrets.PROXYMOCK_API_KEY }}
+        PROXYMOCK_API_KEY: ${{ secrets.PROXYMOCK_DEV_API_KEY }}
+        PROXYMOCK_APP_URL: dev.speedscale.com
       run: ./scripts/run-proxymock-validation.sh
 
     - name: Read the banking fixtures with proxymock
@@ -115,9 +116,10 @@ jobs:
 
     - name: Replay recorded traffic against ${{ matrix.service }}
       env:
-        PROXYMOCK_API_KEY: ${{ secrets.PROXYMOCK_API_KEY }}
+        PROXYMOCK_API_KEY: ${{ secrets.PROXYMOCK_DEV_API_KEY }}
+        PROXYMOCK_APP_URL: dev.speedscale.com
         # Fork PRs get no secret and skip; everywhere else a missing proxymock fails the job.
-        PROXYMOCK_REQUIRED: ${{ secrets.PROXYMOCK_API_KEY != '' && '1' || '' }}
+        PROXYMOCK_REQUIRED: ${{ secrets.PROXYMOCK_DEV_API_KEY != '' && '1' || '' }}
       run: ./scripts/proxymock/replay-service.sh ${{ matrix.service }}
 
   test-go-services:

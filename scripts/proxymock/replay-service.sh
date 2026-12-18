@@ -83,7 +83,7 @@ if echo "$PM_VER_OUT" | grep -Fq "not initialized"; then
   if [ -z "${PROXYMOCK_API_KEY:-}" ]; then
     skip_or_fail "proxymock is not initialized and no PROXYMOCK_API_KEY is set"
   fi
-  proxymock init -y --app-url app.speedscale.com --api-key "$PROXYMOCK_API_KEY"
+  proxymock init -y --app-url "${PROXYMOCK_APP_URL:-app.speedscale.com}" --api-key "$PROXYMOCK_API_KEY"
 fi
 
 if [ ! -d "$GOLD/localhost" ]; then
