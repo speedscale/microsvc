@@ -37,6 +37,8 @@ kubernetes/overlays/dependency-chaos/run.sh slow-4s
 
 Run one at a time, because each run points the same transactions service at a different responder. The script applies one file from `replays/`, waits for the transactions pod to restart, warms it up, and then runs `app/journeys/transfer.spec.ts` in the Playwright pod. Logs, the screenshot, the trace and the video go to `results/<scenario>`.
 
+After you edit a file in `app/journeys`, apply the overlay again and run `kubectl --context "$KUBE_CONTEXT" -n banking-chaos rollout restart deployment/playwright`.
+
 ## Remove
 
 ```sh

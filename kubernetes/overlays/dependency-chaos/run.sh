@@ -12,12 +12,14 @@ scenario=${1:-}
 kube=(kubectl --context "$KUBE_CONTEXT" -n banking-chaos)
 out=${RESULTS:-$root/results}/$scenario
 compliance=up
+min_seconds=0
 fresh=false
 # What the service must log about the provider, so a fault that never landed fails the run.
 expected='status=200'
 case "$scenario" in
   http-500) compliance=down expected='status=500' ;;
   no-response) compliance=down expected='HttpTimeoutException' ;;
+  slow-4s) min_seconds=4 ;;
 esac
 
 if ! "${kube[@]}" get trafficreplay "compliance-$scenario" >/dev/null 2>&1; then
@@ -45,13 +47,13 @@ if $fresh; then
   # The first request into a restarted JVM is slow. Keep it out of the measured run.
   echo "Warming up the restarted service..."
   for _ in 1 2 3 4; do
-    "${kube[@]}" exec deploy/playwright -- env COMPLIANCE="$compliance" npx playwright test >"$out/warm-up.log" 2>&1 || true
+    "${kube[@]}" exec deploy/playwright -- env COMPLIANCE="$compliance" MIN_SECONDS="$min_seconds" npx playwright test >"$out/warm-up.log" 2>&1 || true
     [[ $("${kube[@]}" logs deploy/banking-transactions -c transactions-service | grep -c 'Fraud check for') -ge 2 ]] && break
   done
 fi
 since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 status=0
-"${kube[@]}" exec deploy/playwright -- env COMPLIANCE="$compliance" npx playwright test 2>&1 | tee "$out/journey.log" || status=$?
+"${kube[@]}" exec deploy/playwright -- env COMPLIANCE="$compliance" MIN_SECONDS="$min_seconds" npx playwright test 2>&1 | tee "$out/journey.log" || status=$?
 echo
 "${kube[@]}" logs deploy/banking-transactions -c transactions-service --since-time="$since" |
   grep -E 'Fraud check for|Transfer compliance response|^(java|Caused by).*(ompliance|HttpTimeout|EOF|closed|reset)|Transfer completed' |
