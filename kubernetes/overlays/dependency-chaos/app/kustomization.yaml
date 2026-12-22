@@ -1,0 +1,49 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: banking-chaos
+resources:
+- ../../../base
+- network-policy.yaml
+- playwright.yaml
+- fraud-mocks.yaml
+configMapGenerator:
+- name: playwright-journey
+  files:
+  - transfer.spec.ts=journeys/transfer.spec.ts
+  - playwright.config.ts=journeys/playwright.config.ts
+  - package.json=journeys/package.json
+generatorOptions:
+  disableNameSuffixHash: true
+patches:
+- target:
+    kind: Namespace
+    name: banking-app
+  patch: |-
+    - op: replace
+      path: /metadata/name
+      value: banking-chaos
+- target:
+    kind: Deployment|Job
+    namespace: banking-app
+  patch: |-
+    - op: remove
+      path: /spec/template/metadata/annotations/sidecar.istio.io~1inject
+# The transfer journey does not use these workloads.
+- target:
+    kind: Deployment
+    name: banking-(ai|notification|sim)|mongodb
+  patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: unused
+    $patch: delete
+- target:
+    kind: HorizontalPodAutoscaler
+    name: simulation-client-hpa
+  patch: |-
+    apiVersion: autoscaling/v2
+    kind: HorizontalPodAutoscaler
+    metadata:
+      name: simulation-client-hpa
+    $patch: delete

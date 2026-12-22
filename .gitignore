@@ -127,3 +127,4 @@ backend/*/proxymock/recorded-golden/known-gaps/
 # Claude Code
 .claude/
 thoughts/
+kubernetes/overlays/dependency-chaos/results/
