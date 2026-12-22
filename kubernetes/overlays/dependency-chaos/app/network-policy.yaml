@@ -1,0 +1,18 @@
+# Provider calls must be answered by Speedscale. Nothing here may reach a real provider.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: banking-internal-only
+spec:
+  podSelector:
+    matchExpressions:
+    - key: app
+      operator: In
+      values: [banking-accounts, banking-fraud, banking-transactions, banking-user]
+  policyTypes: [Egress]
+  egress:
+  - to:
+    - namespaceSelector: {}
+  - ports:
+    - {protocol: UDP, port: 53}
+    - {protocol: TCP, port: 53}

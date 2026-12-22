@@ -110,6 +110,8 @@ flowchart LR
 
 [Deploy the synthetic demo](kubernetes/overlays/speedscale/responders/README.md) with `make speedscale-demo`. The `speedscale-demo` overlay binds six workloads to synthetic snapshots with `TrafficReplay` resources in responder-only mode. Existing installations can keep using `speedscale` with their original snapshot IDs.
 
+[Break one dependency behind a Playwright journey](kubernetes/overlays/dependency-chaos/README.md) runs the app in its own namespace and fails the compliance provider that screens transfers.
+
 | Workload | Snapshot serves |
 |---|---|
 | `banking-ai` | All 5 LLM provider responses |

@@ -1,0 +1,13 @@
+# Keeps the fraud service's own providers healthy while compliance fails.
+apiVersion: speedscale.com/v1
+kind: TrafficReplay
+metadata:
+  name: fraud-providers
+spec:
+  snapshotID: dada42d8-aae9-80f2-8ccc-9e015c769fd6
+  testConfigID: banking-synthetic-v1
+  mode: responder-only
+  workloadRef:
+    kind: Deployment
+    name: banking-fraud
+  cleanup: inventory

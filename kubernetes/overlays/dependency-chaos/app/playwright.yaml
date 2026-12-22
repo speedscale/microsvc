@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: playwright
+spec:
+  selector:
+    matchLabels:
+      app: playwright
+  template:
+    metadata:
+      labels:
+        app: playwright
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - name: playwright
+        image: mcr.microsoft.com/playwright:v1.62.1-noble
+        workingDir: /work
+        command: [bash, -c, "cp /journey/* . && npm install --no-audit --no-fund && touch /tmp/ready && exec sleep infinity"]
+        env:
+        - name: BASE_URL
+          value: http://banking-frontend
+        readinessProbe:
+          exec:
+            command: [test, -f, /tmp/ready]
+        resources:
+          requests: {cpu: 100m, memory: 256Mi}
+          limits: {cpu: "2", memory: 1536Mi}
+        volumeMounts:
+        - {name: journey, mountPath: /journey}
+        - {name: work, mountPath: /work}
+      volumes:
+      - name: journey
+        configMap:
+          name: playwright-journey
+      - name: work
+        emptyDir: {}

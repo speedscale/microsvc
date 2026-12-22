@@ -1,0 +1,13 @@
+apiVersion: speedscale.com/v1
+kind: TrafficReplay
+metadata:
+  name: compliance-no-response
+  namespace: banking-chaos
+spec:
+  snapshotID: 495f9e5b-0781-8b93-8a8c-e244dbede076
+  testConfigID: banking-compliance-no-response
+  mode: responder-only
+  workloadRef:
+    kind: Deployment
+    name: banking-transactions
+  cleanup: inventory

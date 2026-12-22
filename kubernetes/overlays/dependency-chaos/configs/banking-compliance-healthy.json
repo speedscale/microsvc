@@ -1,0 +1,25 @@
+{
+  "id": "banking-compliance-healthy",
+  "version": 3,
+  "generator": {
+    "stages": [
+      {
+        "virtualUsers": {
+          "virtualUsers": "1",
+          "requestDelay": {}
+        }
+      }
+    ]
+  },
+  "responder": {
+    "withReport": true,
+    "passthroughMode": false,
+    "numReplicas": 1
+  },
+  "cluster": {
+    "replayMode": "responder-only",
+    "cleanup": "inventory",
+    "logsCollected": true,
+    "logLevel": "info"
+  }
+}
