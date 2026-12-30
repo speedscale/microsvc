@@ -1,0 +1,10 @@
+# Always-on cluster: fewer simulated users, so less captured traffic.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: banking-sim-config
+  namespace: banking-app
+data:
+  BURST_BASE_USERS: "1"
+  TRAFFIC_MEAN_USERS: "2"
+  BURST_PEAK_USERS: "6"
