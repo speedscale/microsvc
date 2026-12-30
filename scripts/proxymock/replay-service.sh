@@ -21,6 +21,7 @@
 #
 # Usage:   scripts/proxymock/replay-service.sh <service>
 # Example: scripts/proxymock/replay-service.sh api-gateway
+# Status only: <service> --compare-status <build dir> <fixture dir> <results dir> [baseline dir]
 # Env:     PROXYMOCK_REPLAY_FAIL_IF            override the replay pass/fail condition
 #          PROXYMOCK_STRICT_FIELD_COVERAGE=1   also fail on missing field-level coverage
 #          PROXYMOCK_REQUIRED=1                fail (instead of skip) if proxymock is missing
@@ -55,7 +56,20 @@ export PROXYMOCK_JWT_SECRET="proxymock-golden-test-secret-key-change-this-32byte
 source "$CONFIG"
 
 SERVICE_DIR="${PROJECT_ROOT}/${SERVICE_DIR_REL}"
-GOLD="${SERVICE_DIR}/proxymock/recorded-golden"
+# The status comparison runs two isolated builds using the same fixture.
+if [ "${2:-}" = "--compare-status" ]; then
+  if [ "$#" -lt 5 ] || [ "$#" -gt 6 ]; then
+    echo "Expected build, fixture and result directories and an optional baseline" >&2
+    exit 2
+  fi
+  SERVICE_DIR="$3"
+  GOLD="$4"
+  RESULTS_DIR="$5"
+  export PROXYMOCK_REQUIRED=1 PROXYMOCK_SKIP_BUILD=0
+else
+  GOLD="${SERVICE_DIR}/proxymock/recorded-golden"
+  RESULTS_DIR="${SERVICE_DIR}/proxymock/results/replay-$(date +%Y-%m-%d_%H-%M-%S)"
+fi
 
 # proxymock is optional for local contributors: when it is missing or not initialized the
 # harness SKIPS (exit 0) so the pre-commit hook stays non-blocking for people without
@@ -119,7 +133,6 @@ if command -v nc >/dev/null 2>&1 && nc -z 127.0.0.1 "$APP_PORT" 2>/dev/null; the
   exit 1
 fi
 
-RESULTS_DIR="${SERVICE_DIR}/proxymock/results/replay-$(date +%Y-%m-%d_%H-%M-%S)"
 mkdir -p "$RESULTS_DIR"
 
 # proxymock mock serves ONLY the downstream dependency dirs; the inbound localhost set is
@@ -239,6 +252,14 @@ fi
 
 # --- Gate 1: behavioral replay (routing + status) ---------------------------------------
 REPLAY_FAIL_IF="${PROXYMOCK_REPLAY_FAIL_IF:-requests.result-match-pct != 100}"
+GATE=(--fail-if "$REPLAY_FAIL_IF")
+if [ "${2:-}" = "--compare-status" ]; then
+  if [ -n "${6:-}" ]; then
+    GATE=(--baseline "$6" --fail-on-new-mismatch)
+  else
+    GATE=()
+  fi
+fi
 echo "Replaying inbound golden traffic against $SERVICE..."
 set +e
 proxymock replay \
@@ -248,10 +269,13 @@ proxymock replay \
   --ignore-body-changes \
   --out "${RESULTS_DIR}/replayed" \
   --log-to "${RESULTS_DIR}/replay.log" \
-  --fail-if "$REPLAY_FAIL_IF" \
+  ${GATE[@]+"${GATE[@]}"} \
   ${REQUIRE_BLUEPRINT[@]+"${REQUIRE_BLUEPRINT[@]}"}
 REPLAY_RC=$?
 set -e
+if [ "${2:-}" = "--compare-status" ]; then
+  exit "$REPLAY_RC"
+fi
 
 echo ""
 echo "=== Replay verdict ==="

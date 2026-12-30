@@ -182,6 +182,8 @@ npm run test:e2e       # End-to-end tests
 
 ### CI Replay Validation
 
+[Compare the API gateway with a base commit](scripts/proxymock/gateway/README.md) using 3,218 recorded requests and 1,365 dependency replies with test data. Run the GitHub Actions check locally, reproduce an ID format regression and verify the repair.
+
 The required `proxymock-validation` CI job checks user-service against the recordings in `backend/user-service/proxymock/recorded-complete/`. Run the same check locally from the repository root:
 
 ```bash
