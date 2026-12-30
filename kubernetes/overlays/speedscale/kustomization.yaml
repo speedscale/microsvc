@@ -53,3 +53,5 @@ patches:
 - path: ai-service-thirdparty-env.yaml
 # Disable S3 statement export (not responder-mocked) to keep egress at zero
 - path: simulation-client-export-off.yaml
+# Lower simulated load to reduce captured traffic
+- path: simulation-client-load.yaml
