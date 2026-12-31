@@ -69,8 +69,8 @@ export async function register() {
     const { NodeTracerProvider } = await import('@opentelemetry/sdk-trace-node');
     const { SimpleSpanProcessor } = await import('@opentelemetry/sdk-trace-base');
     const { OTLPTraceExporter } = await import('@opentelemetry/exporter-trace-otlp-http');
-    const { Resource } = await import('@opentelemetry/resources');
-    const { SemanticResourceAttributes } = await import('@opentelemetry/semantic-conventions');
+    const { resourceFromAttributes } = await import('@opentelemetry/resources');
+    const { ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION } = await import('@opentelemetry/semantic-conventions');
     const { trace, context, propagation } = await import('@opentelemetry/api');
     
     log('🔧 OpenTelemetry packages loaded successfully');
@@ -78,14 +78,11 @@ export async function register() {
     // Note: W3C Trace Context propagator is set by default in OpenTelemetry
     // No need to explicitly set it as it's the default propagator
     
-    // Create a custom tracer provider for Next.js
-    const tracerProvider = new NodeTracerProvider({
-      resource: new Resource({
-        [SemanticResourceAttributes.SERVICE_NAME]: process.env.OTEL_SERVICE_NAME || 'frontend',
-        [SemanticResourceAttributes.SERVICE_VERSION]: '1.0.0',
-        [SemanticResourceAttributes.SERVICE_NAMESPACE]: resourceAttribute('service.namespace', 'banking-app'),
-        'deployment.environment': resourceAttribute('deployment.environment', 'decoy'),
-      }),
+    const resource = resourceFromAttributes({
+      [ATTR_SERVICE_NAME]: process.env.OTEL_SERVICE_NAME || 'frontend',
+      [ATTR_SERVICE_VERSION]: '1.0.0',
+      'service.namespace': resourceAttribute('service.namespace', 'banking-app'),
+      'deployment.environment': resourceAttribute('deployment.environment', 'decoy'),
     });
 
     // Configure OTLP exporter with error handling
@@ -118,23 +115,21 @@ export async function register() {
       log('❌ OTLP Export test error:', error);
     }
 
+    // Span processors are passed to the provider constructor in SDK 2.x
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const spanProcessors: any[] = [new SimpleSpanProcessor(otlpExporter)];
     // Add ConsoleSpanExporter for debugging only in debug mode
     if (isDebugMode) {
       const { ConsoleSpanExporter } = await import('@opentelemetry/sdk-trace-base');
-      const consoleExporter = new ConsoleSpanExporter();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      tracerProvider.addSpanProcessor(new SimpleSpanProcessor(consoleExporter as any));
+      spanProcessors.unshift(new SimpleSpanProcessor(new ConsoleSpanExporter()));
     }
-    
-    // Add OTLP exporter
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    tracerProvider.addSpanProcessor(new SimpleSpanProcessor(otlpExporter as any));
-    
+
+    const tracerProvider = new NodeTracerProvider({ resource, spanProcessors });
+
     log('🔧 Console and OTLP span processors added to tracer provider');
-    
+
     // Register the tracer provider
     tracerProvider.register();
-    trace.setGlobalTracerProvider(tracerProvider);
 
     log('✅ OpenTelemetry instrumentation registered successfully for frontend server');
     log('🔧 Service name:', process.env.OTEL_SERVICE_NAME || 'frontend');
