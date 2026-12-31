@@ -1,0 +1,48 @@
+name: Gateway validation
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'backend/api-gateway/**'
+      - 'scripts/proxymock/**'
+      - '.github/workflows/gateway-validation.yml'
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Commit or branch to use as the baseline
+        default: origin/master
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Check verdict handling
+        run: python3 scripts/proxymock/gateway/test_check.py
+      - name: Install and initialize proxymock
+        env:
+          PROXYMOCK_API_KEY: ${{ secrets.PROXYMOCK_DEV_API_KEY }}
+          PROXYMOCK_APP_URL: ${{ vars.PROXYMOCK_APP_URL || 'dev.speedscale.com' }}
+        run: |
+          : "${PROXYMOCK_API_KEY:?Set the repository secret PROXYMOCK_DEV_API_KEY}"
+          curl -fsSL https://downloads.speedscale.com/proxymock/install-proxymock | sh
+          "$HOME/.speedscale/proxymock" init -y --app-url "$PROXYMOCK_APP_URL" --api-key "$PROXYMOCK_API_KEY"
+      - name: Compare the gateway with the base commit
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || inputs.base }}
+        run: ./scripts/proxymock/gateway/validate.sh "$BASE"
