@@ -17,7 +17,9 @@ public class RouterValidator {
     );
 
     public Predicate<ServerHttpRequest> requiresAuthentication =
-            request -> openApiEndpoints
-                    .stream()
-                    .noneMatch(uri -> request.getURI().getPath().contains(uri));
+            request -> !openApiEndpoints.contains(withoutTrailingSlash(request.getURI().getPath()));
+
+    private static String withoutTrailingSlash(String path) {
+        return path.endsWith("/") ? path.substring(0, path.length() - 1) : path;
+    }
 }
